@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Game Review · V3</title>
+  <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Chess Game Review</h1>
+    <span class="ver">V3</span>
+    <span id="engineStatus" class="status">Loading engine…</span>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: board, controls, callout, graph -->
+    <section class="col-left">
+      <div class="board-row">
+        <div id="evalBar" class="eval-bar" title="Evaluation">
+          <div id="evalFill" class="eval-fill"></div>
+          <span id="evalLabel" class="eval-label">0.0</span>
+        </div>
+        <div id="boardWrap" class="board-wrap">
+          <div id="board"></div>
+          <svg id="overlay" class="overlay" viewBox="0 0 8 8" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+          <div id="boardBadge" class="board-badge" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="navbar">
+        <button id="btnStart" title="First position (Home)">⏮</button>
+        <button id="btnPrev" title="Previous (←)">◀</button>
+        <button id="btnNext" title="Next (→)">▶</button>
+        <button id="btnEnd" title="Last position (End)">⏭</button>
+        <button id="btnFlip" title="Flip board">⇅ Flip</button>
+      </div>
+
+      <div id="engineLine" class="engine-line">
+        <span id="engEval" class="eng-eval">—</span>
+        <span id="engDepth" class="eng-depth"></span>
+        <span class="eng-best">Best: <b id="engBest">—</b></span>
+        <span id="engPv" class="eng-pv"></span>
+      </div>
+
+      <div id="callout" class="callout">
+        <div id="calloutBadge" class="callout-badge"></div>
+        <div class="callout-body">
+          <div id="calloutTitle" class="callout-title">Load a game to begin</div>
+          <div id="calloutText" class="callout-text">Paste a PGN (or a FEN) on the right, then press Review Game.</div>
+        </div>
+        <div class="callout-actions" role="group" aria-label="Voice narration">
+          <button id="btnVoice" class="voice-btn" type="button" aria-pressed="false"
+                  aria-label="Voice narration is off. Press to turn on." title="Automatically read each move's rating aloud">
+            <svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path class="vwave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.6a7.8 7.8 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="vmute" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span id="voiceLabel">Voice: Off</span>
+          </button>
+          <button id="btnSpeak" class="voice-btn" type="button"
+                  aria-label="Speak this move's rating and explanation" title="Read this move's rating and explanation aloud">
+            <svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><path id="speakIcon" d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+            <span id="speakLabel">Speak move</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="graphWrap" class="graph-wrap">
+        <svg id="evalGraph" class="eval-graph" role="img" aria-label="Evaluation graph"></svg>
+        <div id="graphEmpty" class="graph-empty">Run a review to see the evaluation graph</div>
+      </div>
+    </section>
+
+    <!-- RIGHT: input, summary, move list -->
+    <section class="col-right">
+      <div class="card input-card">
+        <label for="pgnInput">PGN</label>
+        <textarea id="pgnInput" rows="5" spellcheck="false" placeholder="Paste PGN or movetext here…"></textarea>
+        <label for="fenInput">Custom FEN <span class="hint">(optional start position)</span></label>
+        <input id="fenInput" type="text" spellcheck="false" placeholder="e.g. rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
+        <div class="btn-row">
+          <button id="btnLoad" class="primary">Load</button>
+          <button id="btnReview" class="accent" disabled>Review Game</button>
+          <button id="btnCancel" class="danger" hidden>Cancel</button>
+        </div>
+        <div class="samples">
+          Quick tests:
+          <button class="link" data-pgn="1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#">Scholar's Mate</button>
+          <button class="link" data-pgn="1. f3 e5 2. g4 Qh4#">Fool's Mate</button>
+          <button class="link" data-pgn="1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7 8. h5 Bh7 9. Bd3 Bxd3 10. Qxd3 e6">Caro-Kann</button>
+        </div>
+        <div id="progressWrap" class="progress-wrap" hidden>
+          <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+          <div id="progressText" class="progress-text"></div>
+        </div>
+        <div id="message" class="message" hidden></div>
+      </div>
+
+      <div id="summaryCard" class="card summary-card" hidden>
+        <div class="summary-top">
+          <h2>Game Summary</h2>
+          <div id="summaryOpening" class="opening-slot"></div>
+        </div>
+        <div id="summaryTable"></div>
+      </div>
+
+      <div class="card moves-card">
+        <div class="moves-head">
+          <h2>Moves</h2>
+          <div id="moveOpening" class="opening-slot"></div>
+        </div>
+        <div id="moveList" class="move-list"><div class="muted">No game loaded.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-note">Free to use. All chess analysis runs locally in your browser: no account, and your games are never uploaded to a server.</p>
+      <p class="footer-credits">
+        Analysis by <a href="https://stockfishchess.org/" target="_blank" rel="noopener noreferrer">Stockfish</a>
+        (WebAssembly build <code>stockfish-19-lite-single.js</code> / <code>.wasm</code>), licensed under the
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3.0 (GPLv3)</a>.
+        Move logic by <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener noreferrer">chess.js</a> (BSD-2-Clause).
+        Board by <a href="https://chessboardjs.com/" target="_blank" rel="noopener noreferrer">chessboard.js</a> and jQuery (MIT);
+        piece images by Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.
+        Full notices in <a href="LICENSE.txt" target="_blank" rel="noopener">LICENSE.txt</a>.
+      </p>
+      <details class="license-info">
+        <summary>License Info</summary>
+        <div class="license-body">
+          <p><b>GPLv3 in short:</b> Stockfish is free software. You may run, study, share and modify it. If you distribute it (including serving it to visitors from a website), you must pass on the same freedoms: include the GPLv3 license text and make the corresponding source code available under the same license. It comes with no warranty.</p>
+          <p><b>Stockfish source code:</b>
+            <a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener noreferrer">github.com/official-stockfish/Stockfish</a>
+            (engine) and
+            <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener noreferrer">github.com/nmrugg/stockfish.js</a>
+            (JavaScript/WebAssembly port). <!-- TODO: if your .js/.wasm came from a different project or version, replace this link with that project's source page. -->
+          </p>
+          <p><b>License text:</b>
+            <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">gnu.org/licenses/gpl-3.0</a>
+          </p>
+        </div>
+      </details>
+    </div>
+  </footer>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
